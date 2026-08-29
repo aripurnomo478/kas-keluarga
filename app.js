@@ -112,6 +112,92 @@ function saveAnggaran() {
   tampilkanTransaksi();
 }
 
+// FITUR BACKUP & RESTORE DATA (JSON)
+function eksporBackupData() {
+  const tx = db.transaction('transaksi', 'readonly');
+  tx.objectStore('transaksi').getAll().onsuccess = (e) => {
+    const transaksiData = e.target.result;
+    const backupPayload = {
+      version: '1.0',
+      exportedAt: new Date().toISOString(),
+      sumberDana: loadSumberDana(),
+      kategori: loadKategori(),
+      anggaran: loadAnggaran(),
+      transaksi: transaksiData
+    };
+
+    const jsonStr = JSON.stringify(backupPayload, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Backup_KasKeluarga_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+}
+
+function imporRestoreData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const payload = JSON.parse(e.target.result);
+      if (!payload.transaksi || !Array.isArray(payload.transaksi)) {
+        alert('Format file backup tidak valid!');
+        return;
+      }
+
+      if (!confirm(`Apakah Anda yakin ingin mengimpor ${payload.transaksi.length} data transaksi? Data lama akan ditimpa.`)) {
+        return;
+      }
+
+      if (payload.sumberDana) localStorage.setItem('buku_kas_sumber_dana', JSON.stringify(payload.sumberDana));
+      if (payload.kategori) localStorage.setItem('buku_kas_kategori', JSON.stringify(payload.kategori));
+      if (payload.anggaran) localStorage.setItem('buku_kas_anggaran', JSON.stringify(payload.anggaran));
+
+      opsiSumberDana = loadSumberDana();
+      opsiKategori = loadKategori();
+      anggaranKategori = loadAnggaran();
+
+      const tx = db.transaction('transaksi', 'readwrite');
+      const store = tx.objectStore('transaksi');
+      store.clear().onsuccess = () => {
+        let count = 0;
+        if (payload.transaksi.length === 0) {
+          updateSumberDanaOptions();
+          updateKategoriOptions();
+          tampilkanTransaksi();
+          alert('Restore berhasil diselesaikan.');
+          return;
+        }
+
+        payload.transaksi.forEach((item) => {
+          const newItem = { ...item };
+          delete newItem.id;
+          store.add(newItem).onsuccess = () => {
+            count++;
+            if (count === payload.transaksi.length) {
+              updateSumberDanaOptions();
+              updateKategoriOptions();
+              tampilkanTransaksi();
+              alert(`Berhasil memulihkan ${count} data transaksi!`);
+            }
+          };
+        });
+      };
+    } catch (err) {
+      alert('Gagal membaca file backup JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
 // Update Opsi Dropdown Pos Uang / Rekening
 function updateSumberDanaOptions() {
   const html = opsiSumberDana.map(s => `<option value="${s}">${s}</option>`).join('');

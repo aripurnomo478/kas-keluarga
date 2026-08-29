@@ -77,8 +77,15 @@
           </button>
         </nav>
 
-        <!-- Akun & Logout -->
+        <!-- Akun, Backup/Restore & Logout -->
         <div class="flex items-center gap-2">
+          <button onclick="eksporBackupData()" title="Backup Data ke File JSON" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-blue-400/40 flex items-center gap-1">
+            💾 Backup
+          </button>
+          <label for="inputRestoreFile" title="Restore Data dari File JSON" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all border border-blue-400/40 flex items-center gap-1 cursor-pointer">
+            📥 Restore
+          </label>
+          <input type="file" id="inputRestoreFile" accept=".json" onchange="imporRestoreData(event)" class="hidden">
           <button onclick="logout()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-all shadow-sm">
             🚪 Keluar
           </button>
